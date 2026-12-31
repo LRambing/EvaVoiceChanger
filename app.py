@@ -617,9 +617,9 @@ class Api:
                 py_code = (
                     "import core; "
                     f"print('STAGE:PREPROCESS', flush=True); "
-                    f"core.run_preprocess_script({clean_name!r}, {dataset_dir!r}, {int(sample_rate)}, 4, 'Automatic', False, False, 3.7, 0.3, 'none', False, 'RVC'); "
+                    f"core.run_preprocess_script({clean_name!r}, {dataset_dir!r}, {int(sample_rate)}, 4, 'Automatic', False, 3.7, 0.3, 'none'); "
                     f"print('STAGE:EXTRACT', flush=True); "
-                    f"core.run_extract_script({clean_name!r}, 'rmvpe', 4, 0, {int(sample_rate)}, 'contentvec', False, 'RVC'); "
+                    f"core.run_extract_script({clean_name!r}, 'rmvpe', 4, 0, {int(sample_rate)}, 'contentvec', None, 2); "
                     f"print('STAGE:TRAIN', flush=True); "
                     f"core.run_train_script({clean_name!r}, 50, False, True, {int(epochs)}, {int(sample_rate)}, {int(batch_size)}, 0, True, False, 'Auto', False, False, None, None, 'HiFi-GAN', False, False, 'RVC'); "
                     f"print('STAGE:INDEX', flush=True); "

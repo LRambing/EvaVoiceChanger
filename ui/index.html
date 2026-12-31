@@ -60,6 +60,16 @@
       <section class="tab-panel is-active" data-panel="voice" aria-label="Параметры голоса">
         <div class="section-head">ОСНОВНЫЕ ПАРАМЕТРЫ</div>
 
+        <div class="row" data-search="голос модель выбор pth index voice">
+          <div class="row-label">Голос (модель)</div>
+          <div class="row-control row-file">
+            <select id="voiceModelSelect" class="flat-select" aria-label="Выбор голоса">
+              <option value="">Без модели (эффекты)</option>
+            </select>
+            <button type="button" class="btn-secondary" id="refreshVoicesBtn">Обновить</button>
+          </div>
+        </div>
+
         <div class="row" data-search="общая громкость volume output gain">
           <div class="row-label">Общая громкость</div>
           <div class="row-control" data-bar-slider="masterVolume" data-min="0" data-max="200" data-step="5" data-value="100" data-unit="%"></div>

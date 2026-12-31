@@ -546,6 +546,53 @@ class Api:
         self._save_json(self.presets_path, self.presets)
         return self.presets
 
+    def list_models(self):
+        seen = set()
+        models = []
+        search_dirs = [
+            r"D:\rvc_train\srs_voice_changer\models",
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "models"),
+        ]
+        if os.path.isdir(r"D:\rvc_train"):
+            try:
+                for entry in os.listdir(r"D:\rvc_train"):
+                    full = os.path.join(r"D:\rvc_train", entry)
+                    if os.path.isdir(full) and entry.startswith("output_"):
+                        search_dirs.append(full)
+            except Exception:
+                pass
+        cur_pth = str(self.settings.get("pthPath", "") or "").strip()
+        if cur_pth and os.path.isfile(cur_pth):
+            search_dirs.append(os.path.dirname(cur_pth))
+
+        for folder in search_dirs:
+            if not folder or not os.path.isdir(folder):
+                continue
+            try:
+                files = os.listdir(folder)
+            except Exception:
+                continue
+            idx_files = [f for f in files if f.lower().endswith(".index")]
+            for f in sorted(files):
+                if not f.lower().endswith(".pth"):
+                    continue
+                if f.startswith("G_") or f.startswith("D_"):
+                    continue
+                pth_full = os.path.normpath(os.path.join(folder, f))
+                if pth_full.lower() in seen:
+                    continue
+                seen.add(pth_full.lower())
+                stem = os.path.splitext(f)[0]
+                matched_idx = ""
+                for ix in idx_files:
+                    if os.path.splitext(ix)[0].lower() == stem.lower():
+                        matched_idx = os.path.normpath(os.path.join(folder, ix))
+                        break
+                if not matched_idx and idx_files:
+                    matched_idx = os.path.normpath(os.path.join(folder, idx_files[0]))
+                models.append({"name": stem, "pth": pth_full, "index": matched_idx})
+        return models
+
     def get_training_status(self):
         with self._train_lock:
             return dict(self._train_state)

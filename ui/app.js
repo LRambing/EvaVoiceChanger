@@ -565,6 +565,32 @@ async function syncBackendState() {
   }
   renderPresets();
   await refreshDevices();
+  await refreshVoiceModels();
+}
+
+async function refreshVoiceModels() {
+  const sel = document.getElementById("voiceModelSelect");
+  if (!sel) return;
+  const models = await callApi("list_models");
+  if (!Array.isArray(models)) return;
+  const prev = state.pthPath || "";
+  sel.innerHTML = `<option value="">Без модели (эффекты)</option>`;
+  models.forEach((m) => {
+    const opt = document.createElement("option");
+    opt.value = m.pth;
+    opt.dataset.index = m.index || "";
+    opt.textContent = m.index ? `${m.name} (.pth + .index)` : m.name;
+    sel.appendChild(opt);
+  });
+  sel.value = prev;
+  if (sel.value !== prev && prev) {
+    const opt = document.createElement("option");
+    opt.value = prev;
+    opt.dataset.index = state.indexPath || "";
+    opt.textContent = prev.split(/[\\/]/).pop();
+    sel.appendChild(opt);
+    sel.value = prev;
+  }
 }
 
 function updateHeaderEq(bands) {
@@ -652,6 +678,25 @@ async function bootstrap() {
   document.getElementById("searchInput").addEventListener("input", applySearchFilter);
   document.getElementById("toggleEngineBtn").addEventListener("click", toggleEngine);
   document.getElementById("refreshDevicesBtn").addEventListener("click", refreshDevices);
+
+  const voiceModelSelect = document.getElementById("voiceModelSelect");
+  if (voiceModelSelect) {
+    voiceModelSelect.addEventListener("change", (e) => {
+      const opt = e.target.selectedOptions[0];
+      state.pthPath = e.target.value || "";
+      state.indexPath = opt && opt.dataset.index ? opt.dataset.index : "";
+      updateModelLabels();
+      callApi("update_settings", collectSettings());
+      notify(state.pthPath ? `Голос выбран: ${opt.textContent}` : "Режим без модели");
+    });
+  }
+  const refreshVoicesBtn = document.getElementById("refreshVoicesBtn");
+  if (refreshVoicesBtn) {
+    refreshVoicesBtn.addEventListener("click", async () => {
+      await refreshVoiceModels();
+      notify("Список голосов обновлён");
+    });
+  }
 
   document.getElementById("pickPthBtn").addEventListener("click", async () => {
     const path = await callApi("pick_file", "pth");
@@ -896,6 +941,7 @@ async function bootstrap() {
       state.pthPath = t.pthPath;
       if (t.indexPath) state.indexPath = t.indexPath;
       updateModelLabels();
+      refreshVoiceModels();
       callApi("update_settings", collectSettings());
       notify("Модель обучена и подключена во вкладке МОДЕЛЬ");
     }

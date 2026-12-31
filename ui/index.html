@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EvaVoiceChanger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-layer" id="bgLayer" aria-hidden="true"></div>
+  <div class="bg-scrim" aria-hidden="true"></div>
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+
+  <div class="shell">
+    <header class="topbar">
+      <nav class="tabs" aria-label="Разделы настроек">
+        <button type="button" class="tab is-active" data-tab="voice" aria-pressed="true">ГОЛОС</button>
+        <span class="sep" aria-hidden="true">//</span>
+        <button type="button" class="tab" data-tab="model" aria-pressed="false">МОДЕЛЬ</button>
+        <span class="sep" aria-hidden="true">//</span>
+        <button type="button" class="tab" data-tab="train" aria-pressed="false">ОБУЧЕНИЕ</button>
+        <span class="sep" aria-hidden="true">//</span>
+        <button type="button" class="tab" data-tab="devices" aria-pressed="false">УСТРОЙСТВА</button>
+        <span class="sep" aria-hidden="true">//</span>
+        <button type="button" class="tab" data-tab="effects" aria-pressed="false">ЭФФЕКТЫ</button>
+        <span class="sep" aria-hidden="true">//</span>
+        <button type="button" class="tab" data-tab="personalization" aria-pressed="false">ПЕРСОНАЛИЗАЦИЯ</button>
+        <span class="sep" aria-hidden="true">//</span>
+        <button type="button" class="tab" data-tab="presets" aria-pressed="false">ПРЕСЕТЫ</button>
+      </nav>
+
+      <div class="status-pill" id="engineStatus" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="engineStatusText">ОСТАНОВЛЕНО</span>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="brand-line">
+        <h1>EvaVoiceChanger</h1>
+        <span class="brand-sub">МОДУЛЬ ОБРАБОТКИ ГОЛОСА</span>
+        <div class="header-eq" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="search-wrap">
+        <label class="sr-only" for="searchInput">Поиск по параметрам</label>
+        <input id="searchInput" type="search" placeholder="Search..." autocomplete="off" />
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+        </svg>
+      </div>
+    </div>
+
+    <main class="panel" id="mainPanel">
+      <section class="tab-panel is-active" data-panel="voice" aria-label="Параметры голоса">
+        <div class="section-head">ОСНОВНЫЕ ПАРАМЕТРЫ</div>
+
+        <div class="row" data-search="общая громкость volume output gain">
+          <div class="row-label">Общая громкость</div>
+          <div class="row-control" data-bar-slider="masterVolume" data-min="0" data-max="200" data-step="5" data-value="100" data-unit="%"></div>
+        </div>
+
+        <div class="row is-nested" data-search="громкость микрофона input gain mic">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Усиление микрофона</div>
+          <div class="row-control" data-bar-slider="inputGain" data-min="0" data-max="200" data-step="5" data-value="100" data-unit="%"></div>
+        </div>
+
+        <div class="row is-nested" data-search="питч высота тона pitch semitones">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Питч (полутона)</div>
+          <div class="row-control" data-bar-slider="pitch" data-min="-12" data-max="12" data-step="1" data-value="0" data-unit=" st" data-signed="true"></div>
+        </div>
+
+        <div class="row is-nested" data-search="тюн форманта точная подстройка tune cents">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Тюн (подстройка)</div>
+          <div class="row-control" data-bar-slider="tune" data-min="-100" data-max="100" data-step="5" data-value="0" data-unit=" ct" data-signed="true"></div>
+        </div>
+
+        <div class="section-head">ИНФЕРЕНС RVC V2</div>
+
+        <div class="row" data-search="index rate сходство индекса тембр">
+          <div class="row-label">Index Rate</div>
+          <div class="row-control" data-bar-slider="indexRate" data-min="0" data-max="100" data-step="5" data-value="50" data-unit="%"></div>
+        </div>
+
+        <div class="row is-nested" data-search="protect защита согласных согласные">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Protect (согласные)</div>
+          <div class="row-control" data-bar-slider="protect" data-min="0" data-max="50" data-step="2" data-value="33" data-unit="%"></div>
+        </div>
+
+        <div class="row is-nested" data-search="chunk length задержка буфер ms">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Chunk length</div>
+          <div class="row-control" data-bar-slider="chunkLength" data-min="50" data-max="500" data-step="10" data-value="170" data-unit=" ms"></div>
+        </div>
+
+        <div class="row is-nested" data-search="context length контекст ms">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Context length</div>
+          <div class="row-control" data-bar-slider="contextLength" data-min="100" data-max="1200" data-step="50" data-value="550" data-unit=" ms"></div>
+        </div>
+
+        <div class="row is-nested" data-search="quality качество режим">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Quality</div>
+          <div class="row-control">
+            <select id="qualitySelect" class="flat-select" aria-label="Качество обработки">
+              <option value="low">Low (минимальная задержка)</option>
+              <option value="balanced">Balanced</option>
+              <option value="high">High (чище)</option>
+              <option value="custom" selected>Custom</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="уровень входного сигнала индикатор meter">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Уровень сигнала</div>
+          <div class="row-meter">
+            <span class="meter-value" id="meterValue">0,0%</span>
+            <div class="meter-bars" id="liveMeter" aria-label="Живой индикатор громкости"></div>
+          </div>
+        </div>
+
+        <div class="row" data-search="мониторинг слушать себя monitor">
+          <div class="row-label">Мониторинг себя</div>
+          <div class="row-control">
+            <div class="seg-toggle" data-toggle="selfMonitor" data-value="false" role="group" aria-label="Мониторинг себя">
+              <button type="button" class="arrow-btn" data-action="prev" aria-label="Переключить">◄</button>
+              <button type="button" class="toggle-text" data-action="flip">ВЫКЛЮЧЕНО</button>
+              <button type="button" class="arrow-btn" data-action="next" aria-label="Переключить">►</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" data-search="активация запуск обработка старт стоп">
+          <div class="row-label">Обработка голоса</div>
+          <div class="row-control">
+            <button type="button" class="btn-primary" id="toggleEngineBtn">ЗАПУСТИТЬ</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" data-panel="model" aria-label="Модель RVC v2">
+        <div class="section-head">ФАЙЛЫ МОДЕЛИ (RVC V2)</div>
+
+        <div class="row" data-search="файл модели pth веса">
+          <div class="row-label">Файл модели (.pth)</div>
+          <div class="row-control row-file">
+            <span class="file-path" id="pthPathLabel">Не выбран</span>
+            <button type="button" class="btn-primary" id="pickPthBtn">Выбрать</button>
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="файл индекса index faiss">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Файл индекса (.index)</div>
+          <div class="row-control row-file">
+            <span class="file-path" id="indexPathLabel">Не выбран</span>
+            <button type="button" class="btn-secondary" id="pickIndexBtn">Выбрать</button>
+          </div>
+        </div>
+
+        <div class="row" data-search="состояние загрузка статус модель">
+          <div class="row-label">Состояние</div>
+          <div class="row-control">
+            <span class="state-label" id="modelStateLabel">После 50-й эпохи выбери srs.pth и srs.index</span>
+          </div>
+        </div>
+
+        <div class="section-head">ПАРАМЕТРЫ СЕССИИ</div>
+
+        <div class="row" data-search="частота дискретизации sample rate">
+          <div class="row-label">Sample Rate</div>
+          <div class="row-control">
+            <select id="sampleRateSelect" class="flat-select" aria-label="Частота дискретизации">
+              <option value="48000" selected>48000 Hz</option>
+              <option value="40000">40000 Hz</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" data-search="метод f0 rmvpe fcpe pitch extraction">
+          <div class="row-label">Метод Pitch (F0)</div>
+          <div class="row-control">
+            <select id="f0Select" class="flat-select" aria-label="Метод извлечения тона">
+              <option value="rmvpe" selected>RMVPE</option>
+              <option value="fcpe">FCPE</option>
+              <option value="harvest">HARVEST</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" data-search="очистить сбросить модель">
+          <div class="row-label">Сброс путей</div>
+          <div class="row-control">
+            <button type="button" class="btn-secondary" id="clearModelBtn">Сбросить</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" data-panel="devices" aria-label="Аудиоустройства">
+        <div class="section-head">МАРШРУТИЗАЦИЯ ЗВУКА</div>
+
+        <div class="row" data-search="микрофон входное устройство input">
+          <div class="row-label">Вход (микрофон)</div>
+          <div class="row-control">
+            <select id="inputDeviceSelect" class="flat-select" aria-label="Устройство ввода">
+              <option value="">Загрузка устройств...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" data-search="выход виртуальный кабель vb-cable output">
+          <div class="row-label">Выход (VB-Cable / наушники)</div>
+          <div class="row-control">
+            <select id="outputDeviceSelect" class="flat-select" aria-label="Устройство вывода">
+              <option value="">Загрузка устройств...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" data-search="буфер задержка block size latency">
+          <div class="row-label">Размер буфера</div>
+          <div class="row-control">
+            <select id="bufferSelect" class="flat-select" aria-label="Размер буфера">
+              <option value="256">256 сэмплов</option>
+              <option value="512" selected>512 сэмплов</option>
+              <option value="1024">1024 сэмпла</option>
+              <option value="2048">2048 сэмплов</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" data-search="обновить список устройств refresh">
+          <div class="row-label">Список устройств</div>
+          <div class="row-control">
+            <button type="button" class="btn-secondary" id="refreshDevicesBtn">Обновить</button>
+          </div>
+        </div>
+
+        <div class="row" data-search="подсказка ошибка состояние vb-cable">
+          <div class="row-label">Диагностика</div>
+          <div class="row-control">
+            <span class="state-label" id="deviceStateLabel">Проверка устройств...</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" data-panel="effects" aria-label="Эффекты и фильтрация">
+        <div class="section-head">ОЧИСТКА И ЭФФЕКТЫ</div>
+
+        <div class="row" data-search="шумоподавление noise gate порог">
+          <div class="row-label">Шумоподавление (Gate)</div>
+          <div class="row-control">
+            <div class="seg-toggle" data-toggle="noiseGateEnabled" data-value="true" role="group" aria-label="Шумоподавление">
+              <button type="button" class="arrow-btn" data-action="prev" aria-label="Переключить">◄</button>
+              <button type="button" class="toggle-text" data-action="flip">ВКЛЮЧЕНО</button>
+              <button type="button" class="arrow-btn" data-action="next" aria-label="Переключить">►</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="порог шума threshold gate">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Порог шума</div>
+          <div class="row-control" data-bar-slider="noiseGateLevel" data-min="0" data-max="100" data-step="5" data-value="20" data-unit="%"></div>
+        </div>
+
+        <div class="row" data-search="рация radio walkie talkie эффект">
+          <div class="row-label">Эффект рации</div>
+          <div class="row-control">
+            <div class="seg-toggle" data-toggle="radioEnabled" data-value="false" role="group" aria-label="Эффект рации">
+              <button type="button" class="arrow-btn" data-action="prev" aria-label="Переключить">◄</button>
+              <button type="button" class="toggle-text" data-action="flip">ВЫКЛЮЧЕНО</button>
+              <button type="button" class="arrow-btn" data-action="next" aria-label="Переключить">►</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="громкость помех рация radio mix">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Уровень рации</div>
+          <div class="row-control" data-bar-slider="radioMix" data-min="0" data-max="100" data-step="5" data-value="70" data-unit="%"></div>
+        </div>
+
+        <div class="row" data-search="фильтр низких частот highpass гул">
+          <div class="row-label">Фильтр низких частот</div>
+          <div class="row-control">
+            <div class="seg-toggle" data-toggle="highpassEnabled" data-value="true" role="group" aria-label="Фильтр низких частот">
+              <button type="button" class="arrow-btn" data-action="prev" aria-label="Переключить">◄</button>
+              <button type="button" class="toggle-text" data-action="flip">ВКЛЮЧЕНО</button>
+              <button type="button" class="arrow-btn" data-action="next" aria-label="Переключить">►</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" data-panel="personalization" aria-label="Персонализация и бинды">
+        <div class="section-head">ВНЕШНИЙ ВИД И ФОН</div>
+
+        <div class="row" data-search="фон обои изображение картинка лес без фото background">
+          <div class="row-label">Фон приложения</div>
+          <div class="row-control row-file">
+            <button type="button" class="btn-primary" id="resetBgBtn">Зимний лес</button>
+            <button type="button" class="btn-secondary" id="solidBgBtn">Просто цвет</button>
+            <button type="button" class="btn-secondary" id="pickBgBtn">Своё фото</button>
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="размытие фона blur">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Размытие фона</div>
+          <div class="row-control" data-bar-slider="bgBlur" data-min="0" data-max="20" data-step="1" data-value="2" data-unit=" px"></div>
+        </div>
+
+        <div class="row is-nested" data-search="яркость фона brightness">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Яркость фона</div>
+          <div class="row-control" data-bar-slider="bgBrightness" data-min="15" data-max="110" data-step="5" data-value="68" data-unit="%"></div>
+        </div>
+
+        <div class="row is-nested" data-search="прозрачность панели opacity">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Плотность панели</div>
+          <div class="row-control" data-bar-slider="panelOpacity" data-min="35" data-max="95" data-step="5" data-value="76" data-unit="%"></div>
+        </div>
+
+        <div class="row" data-search="цвет акцента темы accent color">
+          <div class="row-label">Цвет акцента</div>
+          <div class="row-control color-row">
+            <span class="color-hex" id="accentHex">#FFFFFF</span>
+            <input type="color" id="accentColorPicker" class="color-picker" value="#FFFFFF" aria-label="Цвет акцента" />
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="цвет текста шрифт text color">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Цвет текста</div>
+          <div class="row-control color-row">
+            <span class="color-hex" id="textHex">#F4F4F4</span>
+            <input type="color" id="textColorPicker" class="color-picker" value="#F4F4F4" aria-label="Цвет текста" />
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="цвет фона background color">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Цвет фона</div>
+          <div class="row-control color-row">
+            <span class="color-hex" id="bgHex">#080808</span>
+            <input type="color" id="bgColorPicker" class="color-picker" value="#080808" aria-label="Цвет фона" />
+          </div>
+        </div>
+
+        <div class="row" data-search="анимация плавность motion">
+          <div class="row-label">Анимации интерфейса</div>
+          <div class="row-control">
+            <div class="seg-toggle" data-toggle="animationsEnabled" data-value="true" role="group" aria-label="Анимации интерфейса">
+              <button type="button" class="arrow-btn" data-action="prev" aria-label="Переключить">◄</button>
+              <button type="button" class="toggle-text" data-action="flip">ВКЛЮЧЕНО</button>
+              <button type="button" class="arrow-btn" data-action="next" aria-label="Переключить">►</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" data-search="сброс темы цветов по умолчанию">
+          <div class="row-label">Сброс оформления</div>
+          <div class="row-control">
+            <button type="button" class="btn-secondary" id="resetThemeBtn">Сбросить тему</button>
+          </div>
+        </div>
+
+        <div class="section-head">ГОРЯЧИЕ КЛАВИШИ (БИНДЫ)</div>
+
+        <div class="row" data-search="бинд клавиша старт стоп hotkey toggle">
+          <div class="row-label">Старт / Стоп обработки</div>
+          <div class="row-control">
+            <button type="button" class="btn-bind" id="bindToggleBtn" data-bind-target="toggleHotkey">F9</button>
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="бинд мут микрофона mute hotkey">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Заглушить микрофон</div>
+          <div class="row-control">
+            <button type="button" class="btn-bind" id="bindMuteBtn" data-bind-target="muteHotkey">F10</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" data-panel="train" aria-label="Обучение модели RVC v2">
+        <div class="section-head">АВТООБУЧЕНИЕ МОДЕЛИ (RVC V2)</div>
+
+        <div class="row" data-search="обучение аудио файл mp3 wav голос">
+          <div class="row-label">Аудиофайл с голосом</div>
+          <div class="row-control row-file">
+            <span class="file-path" id="trainAudioLabel">Не выбран</span>
+            <button type="button" class="btn-primary" id="pickTrainAudioBtn">Выбрать</button>
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="имя модели название train name">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Имя модели</div>
+          <div class="row-control">
+            <input id="trainModelNameInput" class="flat-input" type="text" placeholder="my_voice" maxlength="32" />
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="эпохи epochs количество">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Эпохи</div>
+          <div class="row-control">
+            <select id="trainEpochsSelect" class="flat-select" aria-label="Количество эпох">
+              <option value="100">100 эпох (быстрый тест)</option>
+              <option value="150" selected>150 эпох (стандарт)</option>
+              <option value="200">200 эпох</option>
+              <option value="300">300 эпох (максимум)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="batch size батч видеопамять vram">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Batch Size</div>
+          <div class="row-control">
+            <select id="trainBatchSelect" class="flat-select" aria-label="Размер батча">
+              <option value="4">4 (4–6 ГБ VRAM)</option>
+              <option value="8" selected>8 (8 ГБ VRAM)</option>
+              <option value="12">12 (12+ ГБ VRAM)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row is-nested" data-search="папка applio путь train dir">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Папка Applio</div>
+          <div class="row-control">
+            <input id="trainApplioDirInput" class="flat-input" type="text" value="D:\rvc_train\Applio" />
+          </div>
+        </div>
+
+        <div class="row" data-search="запуск стоп обучение старт">
+          <div class="row-label">Управление</div>
+          <div class="row-control row-file">
+            <button type="button" class="btn-primary" id="startTrainBtn">НАЧАТЬ ОБУЧЕНИЕ</button>
+            <button type="button" class="btn-secondary" id="stopTrainBtn" disabled>СТОП</button>
+          </div>
+        </div>
+
+        <div class="section-head">ПРОГРЕСС</div>
+
+        <div class="row">
+          <div class="row-label">Этап</div>
+          <div class="row-control"><span class="state-label" id="trainStageLabel">ОЖИДАНИЕ</span></div>
+        </div>
+
+        <div class="row is-nested">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Эпоха / Loss</div>
+          <div class="row-control"><span class="state-label" id="trainMetricsLabel" style="font-family: Consolas, monospace;">░░░░░░░░░░░░░░░░░░░░ 0% | 0 / 0</span></div>
+        </div>
+
+        <div class="row is-nested">
+          <div class="row-label"><span class="tree-mark" aria-hidden="true">└</span>Лог</div>
+          <div class="row-control"><span class="file-path" id="trainLogLabel" style="max-width: 420px;">Выбери MP3/WAV и нажми «Начать обучение»</span></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" data-panel="presets" aria-label="Пресеты">
+        <div class="section-head">СОХРАНЁННЫЕ ПРЕСЕТЫ</div>
+
+        <div class="row" data-search="новый пресет имя сохранить">
+          <div class="row-label">Новый пресет</div>
+          <div class="row-control row-file">
+            <label class="sr-only" for="presetNameInput">Название пресета</label>
+            <input id="presetNameInput" class="flat-input" type="text" placeholder="Название..." maxlength="32" />
+            <button type="button" class="btn-primary" id="savePresetBtn">Сохранить</button>
+          </div>
+        </div>
+
+        <div id="presetsList" class="presets-list"></div>
+      </section>
+
+      <div class="empty-search" id="emptySearch" hidden>Параметры по запросу не найдены.</div>
+    </main>
+
+    <footer class="footer">
+      <div class="key-hints">
+        <span><kbd>ESC</kbd> СБРОС ПОИСКА</span>
+        <span><kbd id="footerToggleKey">F9</kbd> СТАРТ / СТОП</span>
+        <span><kbd id="footerMuteKey">F10</kbd> МУТ</span>
+        <span><kbd>←</kbd><kbd>→</kbd> РЕГУЛИРОВКА</span>
+      </div>
+      <div class="footer-note" id="footerNotice" role="status" aria-live="polite"></div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

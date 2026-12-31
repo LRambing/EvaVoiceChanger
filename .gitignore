@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build output
+build/
+dist/
+
+# Large FAISS index files (exceed GitHub 100 MB limit; attach to Releases)
+*.index
+
+# Local configs
+settings.json
+presets.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
